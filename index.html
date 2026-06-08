@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>제1회 한라산 달빛 레이스 공식 홈페이지</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.js"></script>
+
+    <style>
+        :root {
+            --bg-dark: #070a14;       
+            --card-bg: rgba(22, 30, 54, 0.7); 
+            --card-inner: #0f162a;    
+            --text-main: #ffffff;     
+            --text-sub: #f1f5f9;     
+            --text-muted: #94a3b8;    
+            
+            --point-pink: #ff0055; 
+            --point-blue: #00a2ff; 
+            --point-green: #00cc44;  
+            --point-orange: #ff5500; 
+            --point-yellow: #ffcc00;
+            --point-ivory: #fffef0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Malgun Gothic', 'Apple SD Gothic Neogothic', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-sub);
+            line-height: 1.7;
+            letter-spacing: -0.5px;
+            overflow-x: hidden;
+            width: 100%;
+        }
+
+        /* 두 배 크고 강력한 네온 테두리 별빛 효과 */
+        #star-container { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0; overflow: hidden; }
+        .twinkle-star { position: absolute; opacity: 0; width: 60px; height: 60px; will-change: transform, opacity; }
+        .star-pink { filter: drop-shadow(0 0 10px var(--point-pink)) drop-shadow(0 0 20px var(--point-pink)); }
+        .star-blue { filter: drop-shadow(0 0 10px var(--point-blue)) drop-shadow(0 0 20px var(--point-blue)); }
+        .star-green { filter: drop-shadow(0 0 10px var(--point-green)) drop-shadow(0 0 20px var(--point-green)); }
+
+        header, section, footer { position: relative; z-index: 10; }
+
+        /* 헤더 내비게이션 */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(7, 10, 20, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            z-index: 1000;
+        }
+        .nav-container { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 18px 20px; }
+        .logo { font-size: 15pt; font-weight: 900; color: var(--text-main); letter-spacing: -1px; }
+        .nav-menu { display: flex; list-style: none; gap: 35px; }
+        .nav-menu a { font-size: 11pt; font-weight: 700; color: var(--text-muted); transition: color 0.2s; text-decoration: none; }
+        .nav-menu a:hover { color: var(--point-blue); }
+
+        /* 섹션 공통 */
+        section { padding: 130px 20px 40px 20px; max-width: 1200px; margin: 0 auto; }
+        .section-title { text-align: center; font-size: 28pt; font-weight: 900; margin-bottom: 50px; letter-spacing: -1px; }
+        .section-title {
+            background: linear-gradient(135deg, #fff 40%, var(--text-muted) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .section-title::after { content: ''; display: block; width: 60px; height: 4px; background: linear-gradient(90deg, var(--point-blue), var(--point-pink)); margin: 18px auto 0 auto; border-radius: 2px; }
+
+        /* 1. 인트로 히어로 영역 */
+        #intro { padding-top: 180px; display: flex; align-items: center; gap: 60px; min-height: 85vh; }
+        .intro-text { flex: 1.2; }
+        .intro-badge { display: inline-block; background: linear-gradient(135deg, var(--point-pink), var(--point-orange)); color: #fff; padding: 6px 16px; border-radius: 20px; font-size: 9.5pt; font-weight: 800; margin-bottom: 25px; box-shadow: 0 4px 12px rgba(255,0,85,0.3); }
+        
+        .intro-text h1 { 
+            font-size: 42pt; 
+            font-weight: 900; 
+            line-height: 1.25; 
+            margin-bottom: 25px; 
+            letter-spacing: -2px;
+            background: linear-gradient(135deg, #ffffff 20%, #e2e8f0 50%, var(--point-yellow) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 20px rgba(255,204,0,0.15));
+        }
+        .intro-text p { font-size: 12.5pt; color: #94a3b8; margin-bottom: 45px; line-height: 1.8; }
+        .intro-info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 25px; margin-bottom: 45px; }
+        
+        .info-item { 
+            background: var(--card-bg); 
+            padding: 18px 24px; 
+            border-radius: 12px; 
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            border-left: 4px solid var(--point-pink); 
+            backdrop-filter: blur(8px); 
+        }
+        .info-item strong { color: var(--text-muted); display: block; font-size: 10pt; margin-bottom: 7px; text-transform: uppercase; }
+        .info-item span { color: var(--text-main); font-weight: 800; font-size: 13.5pt; }
+        
+        .btn-main {
+            display: inline-block;
+            background: linear-gradient(90deg, var(--point-pink), var(--point-orange), var(--point-yellow));
+            background-size: 200% auto;
+            color: white;
+            padding: 18px 50px;
+            border-radius: 30px;
+            font-size: 12.5pt;
+            font-weight: 900;
+            box-shadow: 0 4px 20px rgba(255, 0, 85, 0.35);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            text-align: center;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .btn-main:hover {
+            background-position: right center;
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(255, 0, 85, 0.5);
+        }
+        
+        .intro-image { flex: 0.8; display: flex; justify-content: center; align-items: center; }
+        #p5_container { 
+            width: 360px; height: 360px; 
+            background: #0d1222; border-radius: 50%; overflow: hidden; 
+            border: 2px solid rgba(255,255,255,0.06); position: relative; 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+        }
+
+        /* 2. 주요 프로그램 */
+        .program-container { display: grid; gap: 40px; margin-bottom: 60px; }
+        .program-block { 
+            background: var(--card-bg); 
+            border-radius: 16px; 
+            padding: 40px; 
+            border: 1px solid rgba(255,255,255,0.03);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3); 
+            backdrop-filter: blur(10px); 
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .program-block.part-1:hover { border-color: rgba(0, 204, 68, 0.4); transform: translateY(-5px); }
+        .program-block.part-2:hover { border-color: rgba(0, 162, 255, 0.4); transform: translateY(-5px); }
+
+        /* 🌟 [수정 사양] 대제목과 우측 시간 태그 폰트 크기 동일화 (21pt) */
+        .program-block h3 { font-size: 21pt; font-weight: 900; color: var(--text-main); margin-bottom: 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .program-tag { font-size: 21pt; padding: 2px 14px; border-radius: 8px; color: #fff; font-weight: 900; }
+        .tag-1 { background: linear-gradient(135deg, var(--point-green), #00ff88); color: #070a14; }
+        .tag-2 { background: linear-gradient(135deg, var(--point-blue), #00e1ff); color: #070a14; }
+        .program-block .subtitle { color: var(--text-muted); font-size: 11.5pt; margin-bottom: 30px; }
+        
+        .program-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        .detail-card { background: var(--card-inner); padding: 24px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.02); }
+        .detail-card h4 { font-size: 13pt; font-weight: 800; margin-bottom: 12px; color: var(--text-main); }
+        .detail-card p { font-size: 10.5pt; color: #a1a1aa; line-height: 1.6; }
+
+        /* 인플루언서 라인업 */
+        .lineup-title { text-align: center; font-size: 21pt; font-weight: 900; margin: 70px 0 35px 0; color: var(--text-main); }
+        .day-group-container { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px; }
+        .day-group-box { background: rgba(15, 22, 42, 0.5); border: 1px solid rgba(255,255,255,0.03); padding: 30px; border-radius: 20px; backdrop-filter: blur(5px); }
+        .day-group-header { font-size: 15pt; font-weight: 800; color: var(--text-main); margin-bottom: 25px; padding-left: 12px; border-left: 4px solid var(--point-blue); }
+        .day-group-header.sat { border-left-color: var(--point-orange); }
+        .day-cards-inner-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        
+        .lineup-card { background: var(--card-bg); border-radius: 14px; padding: 28px 18px; text-align: center; border: 1px solid rgba(255,255,255,0.03); transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+        .lineup-card:hover { border-color: rgba(255, 255, 255, 0.15); transform: scale(1.03); }
+        .lineup-card h4 { font-size: 16pt; font-weight: 900; color: var(--text-main); margin: 6px 0; }
+        .lineup-card .role { font-size: 9.5pt; color: #fff; font-weight: 800; margin-bottom: 15px; display: inline-block; padding: 3px 12px; border-radius: 20px; }
+        .lineup-card .desc { font-size: 10pt; color: #a1a1aa; line-height: 1.55; }
+
+        /* 3. 접수하기 */
+        .apply-box { background: linear-gradient(135deg, rgba(22,30,54,0.8) 0%, rgba(10,14,26,0.9) 100%); border-radius: 20px; padding: 70px 40px; max-width: 850px; margin: 0 auto; text-align: center; backdrop-filter: blur(10px); border: 1px solid rgba(255,0,85,0.15); box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+        .apply-box h3 { font-size: 24pt; font-weight: 900; color: var(--text-main); margin-bottom: 15px; }
+        .apply-box p { color: #94a3b8; font-size: 11.5pt; margin-bottom: 35px; }
+        .apply-limit { font-size: 16pt; color: var(--text-main); margin-bottom: 40px; font-weight: 800; background: rgba(0,0,0,0.3); display: inline-block; padding: 10px 24px; border-radius: 30px; }
+        .apply-limit span { color: var(--point-pink); font-weight: 900; text-shadow: 0 0 10px rgba(255,0,85,0.5); }
+
+        /* 4. 야광 페르소나 미니 테스트 섹션 */
+        .persona-container { max-width: 700px; margin: 0 auto; background: rgba(15, 23, 42, 0.85); border: 2px solid rgba(255, 255, 255, 0.05); border-radius: 24px; padding: 45px 30px; box-shadow: 0 25px 50px rgba(0,0,0,0.5); text-align: center; position: relative; overflow: hidden; backdrop-filter: blur(15px); }
+        .persona-screen { display: none; }
+        .persona-screen.active { display: block; }
+        
+        .persona-btn { display: block; width: 100%; max-width: 450px; margin: 14px auto; background: var(--card-inner); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 18px 24px; color: var(--text-sub); font-size: 11.5pt; font-weight: 700; cursor: pointer; transition: all 0.25s ease; text-align: left; }
+        .persona-btn:hover { background: var(--point-blue); color: #fff; border-color: transparent; transform: translateX(5px); box-shadow: 0 0 15px rgba(0,162,255,0.4); }
+        
+        .result-card { border-radius: 16px; padding: 35px 25px; margin-top: 25px; text-align: center; background: rgba(0, 0, 0, 0.4); border: 2px solid transparent; }
+        .result-tag { display: inline-block; padding: 4px 14px; border-radius: 20px; font-weight: 900; font-size: 10pt; color: #000; margin-bottom: 15px; }
+        .result-title { font-size: 22pt; font-weight: 900; margin-bottom: 15px; }
+        .result-desc { font-size: 11pt; color: #cbd5e1; line-height: 1.7; margin-bottom: 25px; }
+        
+        .btn-restart { background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 10px 24px; border-radius: 30px; font-weight: 800; cursor: pointer; margin-top: 15px; }
+        .btn-restart:hover { background: #fff; color: #000; }
+
+        /* 5. 찾아오는 길 */
+        .map-section-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 50px; align-items: center; }
+        .map-info h3 { font-size: 22pt; font-weight: 900; color: var(--text-main); margin-bottom: 25px; letter-spacing: -0.5px; }
+        .map-info-list li { margin-bottom: 18px; list-style: none; background: var(--card-bg); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.02); }
+        .map-info-list li strong { display: block; font-size: 11.5pt; font-weight: 800; color: var(--text-main); margin-bottom: 8px; }
+        .map-info-list li span { font-size: 10pt; color: #a1a1aa; line-height: 1.6; }
+        
+        #map { 
+            width: 100%; 
+            height: 480px; 
+            border-radius: 16px; 
+            border: 4px solid rgba(255, 255, 255, 0.15); 
+            box-shadow: 0 25px 55px rgba(0,0,0,0.8); 
+            z-index: 10; 
+        }
+
+        /* 흐르는 지도 가이드라인 CSS 애니메이션 엔진 */
+        @keyframes strokeDashLinear { to { stroke-dashoffset: -30; } }
+        .flow-route-up, .flow-route-down { animation: strokeDashLinear 0.9s linear infinite; }
+
+        /* 6. 문의사항 */
+        .contact-container { background: var(--card-bg); padding: 40px; border-radius: 12px; backdrop-filter: blur(5px); }
+        .form-group { margin-bottom: 25px; }
+        .form-group label { display: block; font-size: 11pt; font-weight: 700; margin-bottom: 10px; color: var(--text-main); }
+        .form-group input, .form-group textarea { width: 100%; background: var(--card-inner); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; padding: 14px; color: #fff; font-size: 11pt; }
+        
+        .btn-submit { width: 100%; background: linear-gradient(90deg, #ffffff, #e2e8f0); color: var(--bg-dark); border: none; padding: 18px; border-radius: 8px; font-size: 12.5pt; font-weight: 900; cursor: pointer; transition: all 0.2s; }
+        .btn-submit:hover { background: var(--point-blue); color: #fff; }
+
+        footer { background: #04060d; text-align: center; padding: 50px 20px; margin-top: 140px; border-top: 1px solid rgba(255, 255, 255, 0.05); font-size: 10pt; color: var(--text-muted); }
+
+        @media (max-width: 960px) {
+            #intro { flex-direction: column; text-align: center; padding-top: 130px; }
+            .intro-info-grid { grid-template-columns: 1fr; }
+            .map-section-grid { grid-template-columns: 1fr; }
+            .day-group-container { grid-template-columns: 1fr; }
+            .nav-menu { display: none; }
+            #map { height: 350px; }
+            .program-block h3 { font-size: 18pt; }
+            .program-tag { font-size: 16pt; }
+        }
+        @media (max-width: 540px) {
+            .day-cards-inner-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="star-container"></div>
+
+    <header>
+        <div class="nav-container">
+            <div class="logo">🏔️ 한라산 달빛 레이스</div>
+            <ul class="nav-menu">
+                <li><a href="#intro">행사 소개</a></li>
+                <li><a href="#program">주요 프로그램</a></li>
+                <li><a href="#apply">접수하기</a></li>
+                <li><a href="#persona">야광 페르소나</a></li>
+                <li><a href="#way">찾아오는 길</a></li>
+                <li><a href="#contact">문의사항</a></li>
+            </ul>
+        </div>
+    </header>
+
+    <section id="intro">
+        <div class="intro-text">
+            <div class="intro-badge">제주특별자치도</div>
+            <h1>제주의 밤하늘 아래,<br>우리들의 찬란한 레이스</h1>
+            <p>여름철 더위를 시원하게 날려버릴 제주 최초의 야간 스포츠 문화 축제! 철저한 동선 제어와 야간 특화 인프라 속에서 한라산의 숨겨진 밤 풍경을 안전하게 만끽해 보세요.</p>
+            
+            <div class="intro-info-grid">
+                <div class="info-item">
+                    <strong>행사 일시</strong>
+                    <span>2026. 06. 20(토) ~ 21(일)</span>
+                </div>
+                <div class="info-item" style="border-left-color: var(--point-blue);">
+                    <strong>행사 장소</strong>
+                    <span>제주마 방목지 일원</span>
+                </div>
+            </div>
+            <a href="#apply" class="btn-main">지금 사전 신청하기</a>
+        </div>
+        
+        <div class="intro-image">
+            <div id="p5_container"></div>
+        </div>
+    </section>
+
+    <section id="program">
+        <h2 class="section-title">주요 프로그램</h2>
+        <div class="program-container">
+            <div class="program-block part-1">
+                <h3>☀️ [1부] 빛나는 놀이터 <span class="program-tag tag-1">오후 3시 ~ 6시</span></h3>
+                <p class="subtitle">본격적인 레이스 전, 온 가족이 다 함께 즐기는 참여형 문화 체험 구역</p>
+                <div class="program-detail-grid">
+                    <div class="detail-card">
+                        <h4>🎨 야광 얼굴 분장 부스</h4>
+                        <p>인체에 완전히 무해한 친환경 야광 페인트로 어둠 속에서 빛나는 개성 만점 페인팅 체험</p>
+                    </div>
+                    <div class="detail-card">
+                        <h4>🐴 <꼬마 말>키즈 미니 레이스(가족참여></h4>
+                        <p>차량 위험이 완전히 차단된 보행 안전 잔디 구역에서 펼쳐지는 어린이 전용 힐링 달리기</p>
+                    </div>
+                    <div class="detail-card">
+                        <h4>🍔 로컬 푸드 먹거리 장터</h4>
+                        <p>제주 청정 식재료로 상생 협력단이 직접 만드는 축제 전용 로컬 건강 간식 코너</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="program-block part-2">
+                <h3>🌙 [2부] 달빛 잔치 <span class="program-tag tag-2">오후 7시 ~ 10시</span></h3>
+                <p class="subtitle">한라산의 밤하늘 아래 펼쳐지는 본 레이스와 감성 피크닉 연회</p>
+                <div class="program-detail-grid">
+                    <div class="detail-card">
+                        <h4>🏃‍♂️ 레이스 및 산책길 운영</h4>
+                        <p>상·하행선 차선이 완벽히 유도벽 격리된 안전 5km 레이스 및 잔디광장을 도는 2.5km 도란도란 산책 코스</p>
+                    </div>
+                    <div class="detail-card">
+                        <h4>✨ 야간 특수 레이저 & 음악 파티</h4>
+                        <p>은은한 한라산 밤하늘을 수놓는 친환경 레이저 연출과 스트레스를 해소하는 타임 풀 디제잉 공연</p>
+                    </div>
+                    <div class="detail-card">
+                        <h4>🧺 잔디밭 돗자리 피크닉 콘서트</h4>
+                        <p>완주 후 넓은 천연 잔디광장에 돗자리를 펴고 감성 조명과 함께 라이브 음악을 즐기는 힐링 연회</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h3 class="lineup-title">⭐ 특별 초청 인플루언서 라인업</h3>
+        <div class="day-group-container">
+            <div class="day-group-box">
+                <div class="day-group-header sat">📅 6월 20일 (토요일) 라인업</div>
+                <div class="day-cards-inner-grid">
+                    <div class="lineup-card">
+                        <h4>기안84</h4>
+                        <div class="role" style="background:linear-gradient(135deg, var(--point-orange), #ffaa00); color:#000;">메인 페이스메이커</div>
+                        <p class="desc">참가자들과 한 호흡으로 뛰며 활기찬 현장 분위기를 직접 리드하는 러닝 메이트</p>
+                    </div>
+                    <div class="lineup-card">
+                        <h4>히밥</h4>
+                        <div class="role" style="background:linear-gradient(135deg, var(--point-orange), #ffaa00); color:#000;">로컬 푸드 홍보대사</div>
+                        <p class="desc">제주 출신 크리에이터! 먹거리 장터 홍보와 첫날 레이스 화려한 개막 시총 진행</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="day-group-box">
+                <div class="day-group-header">📅 6월 21일 (일요일) 라인업</div>
+                <div class="day-cards-inner-grid">
+                    <div class="lineup-card">
+                        <h4>션</h4>
+                        <div class="role" style="background:linear-gradient(135deg, var(--point-blue), #00e1ff); color:#000;">메인 페이스메이커</div>
+                        <p class="desc">대한민국 러닝의 아이콘! 독보적인 전문성으로 진정성 있고 안전한 페이스 가이드 제공</p>
+                    </div>
+                    <div class="lineup-card">
+                        <h4>부승관 (세븐틴)</h4>
+                        <div class="role" style="background:linear-gradient(135deg, var(--point-blue), #00e1ff); color:#000;">로컬 웰니스 홍보</div>
+                        <p class="desc">제주의 아들이 전하는 건강한 활력! 달빛 잔치 토크쇼에서 도민들과 완벽한 소통 피날레</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="apply">
+        <h2 class="section-title">접수하기</h2>
+        <div class="apply-box">
+            <h3>선착순 무료 사전 신청 안내</h3>
+            <p>본 행사는 무료로 진행되며, 참가자 전원에게 야간 LED 암밴드와 친환경 해충방제 안전 키트를 무상 지급합니다.</p>
+            <div class="apply-limit">1일 선착순 <span>500명</span> 마감 (이틀간 총 1,000명 제한)</div>
+            <br>
+            <a href="#" class="btn-main" onclick="event.preventDefault(); alert('현재 선착순 접수가 마감되었습니다. 제주도청 체육진흥과 공지사항을 확인해 주세요.')">사전 신청 접수하기</a>
+        </div>
+
+    </section>
+
+    <section id="persona">
+        <h2 class="section-title">재미로 보는 야광 페르소나</h2>
+        <div class="persona-container">
+            <div id="screen-start" class="persona-screen active">
+                <h3 style="font-size:18pt; font-weight:900; margin-bottom:15px; color:#fff;">나에게 꼭 맞는 야간 축제 성향은?</h3>
+                <p style="color:var(--text-muted); font-size:11pt; margin-bottom:30px;">간단한 3가지 질문으로 한라산 밤하늘 아래 나를 가장 잘 나타낼<br>시그니처 야광 컬러와 페르소나 카드를 확인해 보세요!</p>
+                <button class="btn-main" onclick="startPersonaTest()" style="padding:14px 40px; font-size:11pt;">테스트 시작하기 ⚡</button>
+            </div>
+            <div id="screen-question" class="persona-screen">
+                <p id="q-number" style="color:var(--point-blue); font-weight:800; font-size:11pt; margin-bottom:8px; text-transform:uppercase;"></p>
+                <h3 id="q-text" style="font-size:16pt; font-weight:900; margin-bottom:30px; color:#fff; min-height:50px;"></h3>
+                <div id="answer-buttons"></div>
+            </div>
+            <div id="screen-result" class="persona-screen">
+                <h3 style="font-size:14pt; color:var(--text-muted); font-weight:700;">당신의 야광 페르소나는...</h3>
+                <div id="result-box" class="result-card">
+                    <span id="res-tag" class="result-tag"></span>
+                    <h4 id="res-title" class="result-title"></h4>
+                    <p id="res-desc" class="result-desc"></p>
+                    <div style="background:rgba(255,255,255,0.03); padding:15px; border-radius:10px; font-size:10pt; color:var(--point-yellow); font-weight:700; border:1px dashed rgba(255,204,0,0.3);">
+                        🎁 이벤트: 해당 결과를 캡처하여 인스타그램 해시태그와 함께 공유하면,<br>행사 당일 안내데스크에서 똑같은 색상의 [스페셜 야광 타투 스티커]를 드립니다!
+                    </div>
+                </div>
+                <button class="btn-restart" onclick="restartPersonaTest()">다시 테스트하기 🔄</button>
+            </div>
+        </div>
+    </section>
+
+    <section id="way">
+        <h2 class="section-title">찾아오는 길 & 레이스 동선</h2>
+        <div class="map-section-grid">
+            <div class="map-info">
+                <h3>📍 행사 안전 가이드</h3>
+                <ul class="map-info-list">
+                    <li>
+                        <strong>🏁 [동선격리] 출발점과 도착점 1km 이상 이격</strong>
+                        <span>안전 밀집도 제어를 위해 <span style="color:var(--point-orange); font-weight:bold;">서측 출발점</span>과 <span style="color:var(--point-pink); font-weight:bold;">동측 도착점</span>의 거리를 지도상에서 1km 이상 완전히 격리했습니다.</span>
+                    </li>
+                    <li>
+                        <strong>🏃‍♂️ 완벽 분리된 상·하행 독립 레이스</strong>
+                        <span>역주행 충돌을 완벽 차단하는 <span style="color:var(--point-pink); font-weight:bold;">상행선(▲)</span> 루프와 안전하게 골인 지점으로 내려오는 <span style="color:var(--point-blue); font-weight:bold;">하행선(▼)</span> 독립 레이스 도로입니다.</span>
+                    </li>
+                    <li>
+                        <strong>🌿 가족 도란도란 산책길 (2.5km 루프)</strong>
+                        <span>메인 주로에 간섭하지 않고 방목지 내부 잔디초원 모서리 끝과 끝을 연결하는 청정 안전 <span style="color:var(--point-green); font-weight:bold;">초록색 산책 코스</span>입니다.</span>
+                    </li>
+                    <li>
+                        <strong>🚗 대규모 안전 전용 주차장 완료</strong>
+                        <span>참가자들의 보행 진입로와 완전히 격리된 별도의 대형 주차장 링크 공간을 확보했습니다.</span>
+                    </li>
+                </ul>
+            </div>
+            
+            <div id="map"></div>
+        </div>
+    </section>
+
+    <section id="contact">
+        <h2 class="section-title">문의사항</h2>
+        <div class="contact-container">
+            <form action="#" onsubmit="alert('문의가 정상 등록되었습니다.'); return false;">
+                <div class="form-group">
+                    <label for="name">성함 또는 단체명</label>
+                    <input type="text" id="name" required placeholder="예: 홍길동">
+                </div>
+                <div class="form-group">
+                    <label for="email">답변받으실 이메일</label>
+                    <input type="email" id="email" required placeholder="example@jeju.go.kr">
+                </div>
+                <div class="form-group">
+                    <label for="message">문의 내용 (야간 소독 방제, 단체 신청, 주차 등)</label>
+                    <textarea id="message" rows="5" required placeholder="궁금하신 사항을 입력해 주세요."></textarea>
+                </div>
+                <button type="submit" class="btn-submit">문의 메일 전송</button>
+            </form>
+        </div>
+    </section>
+
+    <footer>
+        <p>© 2026 제주특별자치도청 체육진흥과. All Rights Reserved.</p>
+        <p style="margin-top: 10px; font-size: 9pt; color: #4b5563;">본 축제는 완벽한 동선 차단 주차장 설계 및 살인진드기 매개 방역 차단 시스템을 상시 가동합니다.</p>
+    </footer>
+
+
+    <script>
+        window.addEventListener("load", function () {
+            
+            /* [1] GSAP 배경 대형 네온 별빛 연출 엔진 */
+            const starContainer = document.getElementById("star-container");
+            const starColors = [{ color: "#ff0055", class: "star-pink" }, { color: "#00a2ff", class: "star-blue" }, { color: "#00cc44", class: "star-green" }];
+            for (let i = 0; i < 20; i++) {
+                const star = document.createElement("div");
+                const picked = starColors[Math.floor(Math.random() * starColors.length)];
+                star.className = `twinkle-star ${picked.class}`;
+                star.innerHTML = `<svg viewBox="0 0 24 24" fill="none" style="width:100%; height:100%;"><path d="M12 2C12 2 13.5 8.5 15.5 10.5C17.5 12.5 24 12 24 12C24 12 17.5 11.5 15.5 13.5C13.5 15.5 12 22 12 22C12 22 10.5 15.5 8.5 13.5C6.5 11.5 0 12 0 12C0 12 6.5 12.5 8.5 10.5C10.5 8.5 12 2 12 2Z" fill="${picked.color}"/></svg>`;
+                star.style.left = Math.random() * 95 + "vw"; star.style.top = Math.random() * 95 + "vh";
+                const starSize = 40 + Math.random() * 30; star.style.width = starSize + "px"; star.style.height = starSize + "px";
+                starContainer.appendChild(star);
+                gsap.to(star, { opacity: 0.7, scale: "+=0.2", duration: 1.8 + Math.random() * 2.0, repeat: -1, yoyo: true, ease: "power1.inOut", delay: Math.random() * 2 });
+            }
+
+            /* [2] p5.js 크루 안전 런닝 스크립트 */
+            let sketch = function(p) {
+                let runners = []; let bgShapes = [];
+                const runnerColors = ["#ffffff", "#fffef0", "#ffcc00", "#ff0055", "#00a2ff", "#00cc44"];
+                p.setup = function() {
+                    let p5Canvas = p.createCanvas(360, 360); p5Canvas.parent('p5_container');
+                    bgShapes.push({ color: p.color(12, 29, 58, 140), path: [[120, 360], [240, 240], [300, 260], [360, 310], [360, 360]] });
+                    bgShapes.push({ color: p.color(20, 49, 79), path: [[-30, 360], [150, 180], [170, 175], [190, 175], [205, 180], [400, 360]] });
+                    bgShapes.push({ color: p.color(9, 92, 59, 120), path: [[130, 210], [155, 200], [195, 200], [220, 213], [195, 225], [150, 220]] });
+                    for (let i = 0; i < 6; i++) {
+                        let scaleVal = 0.52 + (i % 3) * 0.08;
+                        runners.push({ x: 360 + 60 + (i * 70), y: 165 + (i % 3) * 15, speed: 1.8 + scaleVal * 1.5, size: scaleVal, color: p.color(runnerColors[i % runnerColors.length]), offset: i * 23 });
+                    }
+                    p.noStroke();
+                };
+                p.draw = function() {
+                    p.background(13, 18, 34); p.fill(255, 254, 240, 220); p.ellipse(270, 75, 45, 45); 
+                    bgShapes.forEach(shape => { p.fill(shape.color); p.beginShape(); shape.path.forEach(pos => p.vertex(pos[0], pos[1])); p.endShape(p.CLOSE); });
+                    p.fill(12, 27, 48); p.rect(0, 310, p.width, 50);
+                    runners.sort((a, b) => a.size - b.size);
+                    runners.forEach(r => { r.x -= r.speed; if (r.x < -80) { r.x = 360 + 80 + p.random(10, 50); } drawPerfectRunner(r); });
+                };
+                function drawPerfectRunner(r) {
+                    p.push(); p.translate(r.x, r.y); p.scale(r.size);
+                    let frameCountFactor = (p.frameCount + r.offset) * 0.24; let bounceY = p.sin(frameCountFactor * 2) * -3.5;
+                    p.strokeCap(p.ROUND); p.strokeJoin(p.ROUND); p.noStroke(); p.fill(r.color); p.ellipse(30, -8 + bounceY, 15, 15);
+                    p.stroke(r.color); p.strokeWeight(7.5); p.line(30, 0 + bounceY, 27 + p.cos(frameCountFactor * 2), 35); p.strokeWeight(5.5);
+                    let frontArmX = 14 + p.sin(frameCountFactor) * 18; let frontArmY = 16 + p.cos(frameCountFactor) * 6; p.line(30, 6 + bounceY, frontArmX, frontArmY); p.line(frontArmX, frontArmY, 22 + p.sin(frameCountFactor) * 12, 34 + p.sin(frameCountFactor) * 4); p.strokeWeight(4.5);
+                    let backArmX = 46 - p.sin(frameCountFactor) * 18; let backArmY = 14 - p.cos(frameCountFactor) * 6; p.line(30, 6 + bounceY, backArmX, backArmY); p.line(backArmX, backArmY, 38 - p.sin(frameCountFactor) * 12, 32 - p.sin(frameCountFactor) * 4); p.stroke(r.color); p.strokeWeight(7.5);
+                    let frontKneeX = 12 - p.sin(frameCountFactor) * 20; let frontKneeY = 55 + p.cos(frameCountFactor) * 8; p.line(27 + p.cos(frameCountFactor * 2), 35, frontKneeX, frontKneeY); p.line(frontKneeX, frontKneeY, 24 - p.sin(frameCountFactor) * 16, 75 - p.cos(frameCountFactor) * 5);
+                    let backKneeX = 42 + p.sin(frameCountFactor) * 20; let backKneeY = 53 - p.cos(frameCountFactor) * 8; p.line(27 + p.cos(frameCountFactor * 2), 35, backKneeX, backKneeY); p.line(backKneeX, backKneeY, 34 + p.sin(frameCountFactor) * 16, 73 + p.cos(frameCountFactor) * 5); p.pop();
+                }
+            };
+            new p5(sketch);
+
+            /* ==========================================================================
+               [3] 🌟 [수정 사양] Leaflet 지도를 인지가 쉬운 기본 밝은 테마(Standard OSM)로 전격 복구
+               ========================================================================== */
+            const map = L.map('map', { center: [33.4350, 126.6340], zoom: 14, zoomControl: true, scrollWheelZoom: false });
+            
+            // 사용자의 확실한 인식을 위해 가장 대중적이고 밝은 오픈스트리트맵 정품 타일로 매핑
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+
+            // 🌟 [수정 사양] 출발점과 도착점의 직선거리를 1km 이상 벌려 물리적 이격 배치 완료
+            const startPos = [33.4280, 126.6180];       // 서측 외곽 진입로 (출발 지점)
+            const turnaroundPos = [33.4420, 126.6495]; // 북동측 도로 반환점
+            const endPos = [33.4350, 126.6320];         // 중앙 광장 인근 (도착 지점)
+            const parkingPos = [33.4260, 126.6130];     // 서측 대형 주차공간
+
+            // 각 마커 배치 및 커스텀 스타일 라벨링화
+            L.marker(startPos, {icon: L.divIcon({ html: `<div style="background-color:var(--point-orange); color:#fff; padding:6px 14px; border-radius:30px; font-weight:900; font-size:11px; border:2px solid #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.3); white-space:nowrap;">▶ 출발점 (START)</div>`, className: 'leaflet-label-fix', iconSize: [110, 26], iconAnchor: [55, 13] })}).addTo(map);
+            L.marker(turnaroundPos, {icon: L.divIcon({ html: `<div style="background-color:#1e293b; color:#fff; padding:6px 14px; border-radius:30px; font-weight:900; font-size:11px; border:2px solid #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.3); white-space:nowrap;">🔄 2.5km 반환점</div>`, className: 'leaflet-label-fix', iconSize: [115, 26], iconAnchor: [57, 13] })}).addTo(map);
+            L.marker(endPos, {icon: L.divIcon({ html: `<div style="background-color:var(--point-pink); color:#fff; padding:6px 14px; border-radius:30px; font-weight:900; font-size:11px; border:2px solid #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.3); white-space:nowrap;">🏆 도착점 (FINISH)</div>`, className: 'leaflet-label-fix', iconSize: [110, 26], iconAnchor: [55, 13] })}).addTo(map);
+            L.marker(parkingPos, {icon: L.divIcon({ html: `<div style="background-color:#0f172a; color:#fff; padding:5px 10px; border-radius:6px; font-weight:900; font-size:10px; border:2px solid var(--point-blue); white-space:nowrap;">🚗 주차장</div>`, className: 'leaflet-label-fix', iconSize: [85, 22], iconAnchor: [42, 11] })}).addTo(map);
+
+            // 상행선 (핑크 실선 패턴 처리)
+            L.polyline([startPos, [33.4330, 126.6280], [33.4380, 126.6400], turnaroundPos], { color: '#ff0055', weight: 6, opacity: 0.9, dashArray: '8, 12', className: 'flow-route-up' }).addTo(map);
+            // 하행선 (블루 실선 패턴 처리)
+            L.polyline([turnaroundPos, [33.4385, 126.6390], [33.4360, 126.6340], endPos], { color: '#00a2ff', weight: 6, opacity: 0.9, dashArray: '8, 12', className: 'flow-route-down' }).addTo(map);
+            
+            // 도란도란 산책 코스 루프 배치 (그린 라인)
+            const walkLoopCoords = [
+                startPos,
+                [33.4240, 126.6200],
+                [33.4220, 126.6270],
+                [33.4290, 126.6330],
+                endPos
+            ];
+            L.polyline(walkLoopCoords, { color: '#00cc44', weight: 5, opacity: 0.85 }).addTo(map);
+        });
+
+        /* ==========================================================================
+           [4] 야광 페르소나 미니 테스트 엔진 스크립트 로직
+           ========================================================================= */
+        const questions = [
+            { q: "축제장에 도착한 당신, 가장 먼저 발걸음이 향하는 곳은?", a: [{ text: "쿵짝쿵짝 신나는 음악이 흘러나오는 EDM 디제잉 부스", score: "pink" }, { text: "안전 물품과 LED 완장을 꼼꼼히 챙겨주는 종합 안내소", score: "green" }] },
+            { q: "야간 레이스 도중, 저 멀리 아름다운 한라산 밤하늘에 별똥별이 떨어집니다!", a: [{ text: "우와 대박! 뛰던 걸 멈추고 크루들과 신나게 인증샷 연발", score: "blue" }, { text: "페이스가 끊기면 안 돼! 눈으로만 감상하며 일정한 호흡으로 전진", score: "yellow" }] },
+            { q: "마라톤 완주 후 돗자리 피크닉 콘서트가 시작되었습니다. 당신의 행동은?", a: [{ text: "오늘 밤을 하얗게 불태운다! 처음 본 사람들과도 함께 환호하며 즐기기", score: "pink" }, { text: "시원한 이온음료를 마시며 오늘 달린 코스를 복기하고 차분히 야경 힐링", score: "yellow" }] }
+        ];
+
+        const results = {
+            pink: { tag: "💗 네온 핑크 폭주마", title: "축제 분위기 메이커! 인간 에너자이저", desc: "당신은 어둠 속에서도 숨겨지지 않는 압도적인 인싸력을 가졌군요! 쿵짝거리는 음악 디제잉 파티와 화려한 야광 분장이 가장 잘 어울리는 축제의 주인공 유형입니다.", color: "#ff0055" },
+            blue: { tag: "💙 일렉트릭 블루 러너", title: "트렌디한 감성의 낭만 러닝 크루", desc: "한라산의 은은한 밤 풍경과 트렌디한 네온 그래픽의 조화를 사랑하는 감성파 유형입니다. 완주 후 펼쳐지는 돗자리 피크닉 콘서트에서 최고의 행복을 느낄 확률이 높습니다.", color: "#00a2ff" },
+            green: { tag: "💚 세이프티 그린 라이트", title: "안전하고 든든한 레이스 페이스메이커", desc: "규정 속도와 안전 동선을 철저히 지키며 주변 크루들까지 세심하게 챙겨주는 수호천사 유형입니다. 도청에서 준비한 야간 안전 방제 인프라를 가장 신뢰하고 만족해할 도민입니다.", color: "#00cc44" },
+            yellow: { tag: "💛 골든 문라이트 마스터", title: "흔들림 없는 마이웨이 전문 러너", desc: "주변 분위기에 휩쓸리지 않고 자신만의 호흡과 완벽한 다크 모드 속 주행을 즐기는 진정한 스포츠 마스터 유형입니다. 한라산의 숨겨진 코스를 달리는 그 자체에서 웰니스를 느낍니다.", color: "#ffcc00" }
+        };
+
+        let currentQ = 0; let scores = { pink: 0, blue: 0, green: 0, yellow: 0 };
+        function startPersonaTest() { document.getElementById('screen-start').classList.remove('active'); document.getElementById('screen-question').classList.add('active'); currentQ = 0; scores = { pink: 0, blue: 0, green: 0, yellow: 0 }; showQuestion(); }
+        function showQuestion() {
+            if (currentQ >= questions.length) { showResult(); return; }
+            const qData = questions[currentQ]; document.getElementById('q-number').innerText = `Question 0${currentQ + 1}`; document.getElementById('q-text').innerText = qData.q;
+            const btnContainer = document.getElementById('answer-buttons'); btnContainer.innerHTML = '';
+            qData.a.forEach(ans => { const btn = document.createElement('button'); btn.className = 'persona-btn'; btn.innerText = ans.text; btn.onclick = () => { scores[ans.score]++; currentQ++; showQuestion(); }; btnContainer.appendChild(btn); });
+        }
+        function showResult() {
+            document.getElementById('screen-question').classList.remove('active'); document.getElementById('screen-result').classList.add('active');
+            let maxType = 'blue'; let maxScore = -1; for (const type in scores) { if (scores[type] > maxScore) { maxScore = scores[type]; maxType = type; } }
+            const res = results[maxType]; const rBox = document.getElementById('result-box');
+            document.getElementById('res-tag').innerText = res.tag; document.getElementById('res-tag').style.backgroundColor = res.color; document.getElementById('res-title').innerText = res.title; document.getElementById('res-title').style.color = res.color; document.getElementById('res-desc').innerText = res.desc; rBox.style.borderColor = res.color; rBox.style.boxShadow = `0 10px 30px ${res.color}22`;
+        }
+        function restartPersonaTest() { document.getElementById('screen-result').classList.remove('active'); document.getElementById('screen-start').classList.add('active'); }
+    </script>
+</body>
+</html>
